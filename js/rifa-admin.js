@@ -9,6 +9,17 @@
     return 'R$ ' + Number(n).toFixed(2).replace('.', ',');
   }
 
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function uuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return 'r' + Date.now() + Math.random().toString(16).slice(2);
+  }
+
   function jsonp(params) {
     return new Promise(function (resolve, reject) {
       var cb = 'rifaAdm' + Date.now() + Math.floor(Math.random() * 1000);
@@ -94,25 +105,53 @@
     }
     list.innerHTML = pedidos.map(function (p) {
       var actions = '';
-      if (p.status === 'aguardando_aprovacao' || p.status === 'pendente') {
+      if (p.status === 'aguardando_aprovacao' || p.status === 'pendente' || p.status === 'expirado') {
         actions =
-          '<button class="btn btn-primary btn-sm" data-act="aprovar" data-id="' + p.id + '">Aprovar</button> ' +
-          '<button class="btn btn-outline btn-sm" data-act="recusar" data-id="' + p.id + '">Recusar</button>';
+          '<button class="btn btn-primary btn-sm" data-act="aprovar" data-id="' + esc(p.id) + '">Aprovar</button> ' +
+          (p.status === 'expirado' ? '' : '<button class="btn btn-outline btn-sm" data-act="recusar" data-id="' + esc(p.id) + '">Recusar</button>');
       }
       var preview = drivePreview(p.comprovanteUrl);
       var img = preview
         ? (String(p.comprovanteUrl).indexOf('data:') === 0
-          ? '<img class="comprovante-img" alt="Comprovante" src="' + preview + '">'
-          : '<p><a href="' + p.comprovanteUrl + '" target="_blank" rel="noopener">Ver comprovante</a></p>' +
-            '<img class="comprovante-img" alt="Comprovante" src="' + preview + '">')
+          ? '<img class="comprovante-img" alt="Comprovante" src="' + esc(preview) + '">'
+          : '<p><a href="' + esc(p.comprovanteUrl) + '" target="_blank" rel="noopener">Ver comprovante</a></p>' +
+            '<img class="comprovante-img" alt="Comprovante" src="' + esc(preview) + '">')
         : '<p class="muted">Sem comprovante</p>';
       return (
-        '<article class="pedido-card status-' + p.status + '">' +
-          '<header><strong>#' + p.id + '</strong> · ' + statusPt(p.status) + '</header>' +
-          '<p>' + p.nome + ' · ' + p.quantidade + ' número(s) · ' + money(p.valor) + '</p>' +
-          '<p>Números: ' + (p.numerosTexto || '—') + '</p>' +
+        '<article class="pedido-card status-' + esc(p.status) + '">' +
+          '<header><strong>#' + esc(p.id) + '</strong> · ' + esc(statusPt(p.status)) + '</header>' +
+          '<p>' + esc(p.nome) + ' · ' + esc(p.quantidade) + ' número(s) · ' + money(p.valor) + '</p>' +
+          '<p>Números: ' + esc(p.numerosTexto || '—') + '</p>' +
           img +
           '<div class="pedido-actions">' + actions + '</div>' +
+        '</article>'
+      );
+    }).join('');
+  }
+
+  function renderConfirmacoes(lista) {
+    lista = lista || [];
+    var sim = lista.filter(function (c) { return c.presenca === 'sim'; });
+    $('rsvp-resumo').innerHTML =
+      '<li><strong>' + sim.length + '</strong> vão</li>' +
+      '<li><strong>' + (lista.length - sim.length) + '</strong> não vão</li>';
+    if (!lista.length) {
+      $('rsvp-lista').innerHTML = '<p class="muted">Ninguém confirmou ainda.</p>';
+      return;
+    }
+    $('rsvp-lista').innerHTML = lista.map(function (c) {
+      var extras = [
+        c.acompanhantes ? 'Acompanhantes: ' + esc(c.acompanhantes) : '',
+        c.whatsapp ? 'WhatsApp: ' + esc(c.whatsapp) : '',
+        c.restricao ? 'Restrição: ' + esc(c.restricao) : '',
+        c.mensagem ? 'Mensagem: ' + esc(c.mensagem) : ''
+      ].filter(Boolean).map(function (x) { return '<p>' + x + '</p>'; }).join('');
+      var quando = c.criadoEm ? new Date(c.criadoEm).toLocaleString('pt-BR') : '';
+      return (
+        '<article class="pedido-card status-' + (c.presenca === 'sim' ? 'pago' : 'cancelado') + '">' +
+          '<header><strong>' + esc(c.nome) + '</strong> · ' + (c.presenca === 'sim' ? 'Vai' : 'Não vai') +
+          (c.idioma === 'en' ? ' · inglês' : '') + ' <span class="muted">' + esc(quando) + '</span></header>' +
+          extras +
         '</article>'
       );
     }).join('');
@@ -124,31 +163,48 @@
     if (!res.ok) throw new Error(res.error || 'Falha ao listar.');
     setMsg('');
     render(res);
+    renderConfirmacoes(res.confirmacoes);
+  }
+
+  async function postAndWait(payload) {
+    var requestId = uuid();
+    payload.requestId = requestId;
+    payload.senha = senha();
+    await postNoCors(payload);
+    for (var i = 0; i < 30; i++) {
+      await sleep(900);
+      var r = await jsonp({ action: 'consultarRequest', requestId: requestId });
+      if (r && !r.pending) return r;
+    }
+    return { ok: false, error: 'Sem resposta do sistema. Clique em Atualizar e confira.' };
   }
 
   async function agir(act, pedidoId) {
     setMsg(act === 'aprovar' ? 'Aprovando...' : 'Recusando...');
-    await postNoCors({ action: act === 'aprovar' ? 'adminAprovar' : 'adminRecusar', senha: senha(), pedidoId: pedidoId });
-    var last = null;
-    for (var i = 0; i < 12; i++) {
-      await sleep(700);
-      last = await jsonp({ action: 'adminListar', senha: senha() });
-      if (last && last.ok) {
-        var p = (last.pedidos || []).filter(function (x) { return x.id === pedidoId; })[0];
-        if (p && act === 'aprovar' && p.status === 'pago') {
-          render(last);
-          setMsg('Pedido ' + pedidoId + ' aprovado.');
-          return;
-        }
-        if (p && act === 'recusar' && p.status === 'cancelado') {
-          render(last);
-          setMsg('Pedido ' + pedidoId + ' recusado. Números liberados.');
-          return;
-        }
-      }
+    var res = await postAndWait({ action: act === 'aprovar' ? 'adminAprovar' : 'adminRecusar', pedidoId: pedidoId });
+    await carregar();
+    if (!res.ok) return setMsg(res.error || 'Não deu certo.', true);
+    setMsg(act === 'aprovar'
+      ? 'Pedido ' + pedidoId + ' aprovado.'
+      : 'Pedido ' + pedidoId + ' recusado. Números liberados.');
+  }
+
+  async function venderExterno(ev) {
+    ev.preventDefault();
+    var numeros = $('externo-numeros').value;
+    var nome = $('externo-nome').value.trim();
+    if (!numeros.trim()) return setMsg('Digite os números.', true);
+    $('btn-externo').disabled = true;
+    setMsg('Marcando como vendidos...');
+    try {
+      var res = await postAndWait({ action: 'adminVenderExterno', numeros: numeros, nome: nome });
+      await carregar();
+      if (!res.ok) return setMsg(res.error || 'Não deu certo.', true);
+      $('externo-numeros').value = '';
+      setMsg('Marcados como vendidos: ' + (res.pedido && res.pedido.numerosTexto) + '.');
+    } finally {
+      $('btn-externo').disabled = false;
     }
-    if (last && last.ok) render(last);
-    setMsg('Atualizado. Confira o status.', false);
   }
 
   function init() {
@@ -174,6 +230,10 @@
         $('painel').classList.add('is-hidden');
         sessionStorage.removeItem(SENHA_KEY);
       });
+    });
+
+    $('form-externo').addEventListener('submit', function (ev) {
+      venderExterno(ev).catch(function (err) { setMsg(err.message, true); });
     });
 
     $('btn-atualizar').addEventListener('click', function () {

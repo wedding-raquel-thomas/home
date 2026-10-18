@@ -10,9 +10,14 @@
   var selected = {};
   var lastStatus = { vendidosLista: [], reservadosLista: [] };
   var pickingEnabled = true;
+  var pendingCriar = null;
 
   function $(id) {
     return document.getElementById(id);
+  }
+
+  function t(s) {
+    return window.I18N ? I18N.t(s) : s;
   }
 
   function money(n) {
@@ -37,7 +42,7 @@
       var cb = 'rifaCb' + Date.now() + Math.floor(Math.random() * 1000);
       var timeout = setTimeout(function () {
         cleanup();
-        reject(new Error('Demorou demais. Tente de novo.'));
+        reject(new Error(t('Demorou demais. Tente de novo.')));
       }, 20000);
       function cleanup() {
         clearTimeout(timeout);
@@ -54,7 +59,7 @@
       script.src = SCRIPT_URL + (SCRIPT_URL.indexOf('?') === -1 ? '?' : '&') + q.toString();
       script.onerror = function () {
         cleanup();
-        reject(new Error('Não conseguiu falar com o sistema da rifa.'));
+        reject(new Error(t('Não conseguiu falar com o sistema da rifa.')));
       };
       document.body.appendChild(script);
     });
@@ -78,11 +83,15 @@
     var last = null;
     for (var i = 0; i < 40; i++) {
       await sleep(900);
-      last = await lookup();
+      try {
+        last = await lookup();
+      } catch (err) {
+        continue;
+      }
       if (last && last.ok && !last.pending) return last;
       if (last && last.ok === false && last.error) return last;
     }
-    return last || { ok: false, error: 'Não recebemos resposta. Tente de novo.' };
+    return (last && !last.pending && last) || { ok: false, error: 'Não recebemos resposta. Tente de novo.' };
   }
 
   function configured() {
@@ -102,7 +111,7 @@
   function setError(msg) {
     var el = $('rifa-error');
     if (!el) return;
-    el.textContent = msg || '';
+    el.textContent = t(msg) || '';
     el.classList.toggle('is-hidden', !msg);
   }
 
@@ -146,7 +155,7 @@
     var q = list.length;
     $('total-valor').textContent = money(q * PRECO);
     $('qtd-escolhida').textContent = String(q);
-    $('escolhidos-texto').textContent = q ? list.join(', ') : 'nenhum ainda';
+    $('escolhidos-texto').textContent = q ? list.join(', ') : t('nenhum ainda');
     var btn = $('btn-gerar');
     if (btn) btn.disabled = q < 1;
   }
@@ -204,11 +213,11 @@
   }
 
   function statusLabel(status) {
-    if (status === 'pendente') return 'Pague o PIX abaixo';
-    if (status === 'aguardando_aprovacao') return 'Comprovante recebido. Esperando confirmação.';
-    if (status === 'pago') return 'Pagamento confirmado!';
-    if (status === 'expirado') return 'Reserva expirou. Faça um novo pedido.';
-    if (status === 'cancelado') return 'Pedido cancelado.';
+    if (status === 'pendente') return t('Pague o PIX abaixo');
+    if (status === 'aguardando_aprovacao') return t('Comprovante recebido. Esperando confirmação.');
+    if (status === 'pago') return t('Pagamento confirmado!');
+    if (status === 'expirado') return t('Reserva expirou.');
+    if (status === 'cancelado') return t('Pedido cancelado.');
     return status;
   }
 
@@ -246,7 +255,7 @@
       startPoll(pedido.id);
       return;
     }
-    if (pedido.status === 'expirado' || pedido.status === 'cancelado') {
+    if (pedido.status === 'cancelado') {
       setError(statusLabel(pedido.status));
       clearLocal();
       show('step-form');
@@ -255,9 +264,12 @@
       return;
     }
     show('step-pay');
+    var expired = pedido.status === 'expirado';
+    $('pay-expired').classList.toggle('is-hidden', !expired);
     renderBoard(lastStatus.vendidosLista, lastStatus.reservadosLista, []);
     if (pedido.pixPayload) renderQr(pedido.pixPayload);
-    startPoll(pedido.id);
+    if (expired) stopPoll();
+    else startPoll(pedido.id);
   }
 
   function stopPoll() {
@@ -300,13 +312,17 @@
     if (nome.length < 2) return setError('Informe seu nome.');
     if (!numeros.length) return setError('Clique nos números que quer na grade.');
     $('btn-gerar').disabled = true;
-    $('btn-gerar').textContent = 'Reservando números...';
+    $('btn-gerar').textContent = t('Reservando números...');
     try {
-      var requestId = uuid();
+      // Retrying the same choice after a timeout reuses the id, so it finds the order already made.
+      var key = nome + '|' + numeros.join(',');
+      if (!pendingCriar || pendingCriar.key !== key) pendingCriar = { key: key, id: uuid() };
+      var requestId = pendingCriar.id;
       var res = await postAndWait(
         { action: 'criarPedido', nome: nome, numeros: numeros, quantidade: numeros.length, requestId: requestId },
         function () { return jsonp({ action: 'consultarRequest', requestId: requestId }); }
       );
+      if (res.ok || res.error !== 'Não recebemos resposta. Tente de novo.') pendingCriar = null;
       if (!res.ok || !res.pedido) throw new Error((res && res.error) || 'Não deu para reservar.');
       renderPedido(res.pedido, lastStatus);
     } catch (err) {
@@ -314,14 +330,14 @@
       loadStatus().catch(function () {});
     } finally {
       $('btn-gerar').disabled = selectedList().length < 1;
-      $('btn-gerar').textContent = 'Gerar pagamento';
+      $('btn-gerar').textContent = t('Gerar pagamento');
     }
   }
 
   function compressImage(file) {
     return new Promise(function (resolve, reject) {
       var reader = new FileReader();
-      reader.onerror = function () { reject(new Error('Não leu o arquivo.')); };
+      reader.onerror = function () { reject(new Error(t('Não leu o arquivo.'))); };
       reader.onload = function () {
         var img = new Image();
         img.onload = function () {
@@ -358,12 +374,12 @@
             dataUrl = encode();
           }
           if (dataUrl.length > 45000) {
-            reject(new Error('Foto grande demais. Envie um print da tela do PIX.'));
+            reject(new Error(t('Foto grande demais. Envie um print da tela do PIX.')));
             return;
           }
           resolve(dataUrl);
         };
-        img.onerror = function () { reject(new Error('Imagem inválida.')); };
+        img.onerror = function () { reject(new Error(t('Imagem inválida.'))); };
         img.src = reader.result;
       };
       reader.readAsDataURL(file);
@@ -377,18 +393,13 @@
     var local = loadLocal();
     if (!local || !local.id) return setError('Pedido não encontrado. Recarregue.');
     $('btn-comprovante').disabled = true;
-    $('btn-comprovante').textContent = 'Enviando...';
+    $('btn-comprovante').textContent = t('Enviando...');
     try {
       var dataUrl = await compressImage(file);
+      var requestId = uuid();
       var res = await postAndWait(
-        { action: 'enviarComprovante', pedidoId: local.id, comprovante: dataUrl },
-        function () {
-          return jsonp({ action: 'consultar', pedidoId: local.id }).then(function (r) {
-            if (!r || !r.ok) return r;
-            if (r.pedido && (r.pedido.status === 'aguardando_aprovacao' || r.pedido.status === 'pago')) return r;
-            return { ok: true, pending: true };
-          });
-        }
+        { action: 'enviarComprovante', pedidoId: local.id, comprovante: dataUrl, requestId: requestId },
+        function () { return jsonp({ action: 'consultarRequest', requestId: requestId }); }
       );
       if (!res.ok || !res.pedido) throw new Error((res && res.error) || 'Falha ao enviar.');
       renderPedido(res.pedido, lastStatus);
@@ -396,7 +407,7 @@
       setError(err.message || 'Erro ao enviar comprovante.');
     } finally {
       $('btn-comprovante').disabled = false;
-      $('btn-comprovante').textContent = 'Enviar comprovante';
+      $('btn-comprovante').textContent = t('Enviar comprovante');
     }
   }
 
@@ -409,8 +420,8 @@
     } else {
       try { document.execCommand('copy'); } catch (e) {}
     }
-    $('btn-copiar').textContent = 'Copiado!';
-    setTimeout(function () { $('btn-copiar').textContent = 'Copiar código PIX'; }, 2000);
+    $('btn-copiar').textContent = t('Copiado!');
+    setTimeout(function () { $('btn-copiar').textContent = t('Copiar código PIX'); }, 2000);
   }
 
   function novoPedido() {
@@ -428,6 +439,7 @@
     $('btn-comprovante').addEventListener('click', enviarComprovante);
     $('btn-novo').addEventListener('click', novoPedido);
     $('btn-novo-2').addEventListener('click', novoPedido);
+    $('btn-novo-3').addEventListener('click', novoPedido);
     $('btn-limpar').addEventListener('click', function () {
       selected = {};
       setError('');

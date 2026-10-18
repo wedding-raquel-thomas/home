@@ -246,6 +246,27 @@ body.rifa-admin .rifa-page {
   text-align: center;
 }
 
+.rifa-warning {
+  background: #fff4e0;
+  color: #7a4a00;
+  padding: 0.8em 1em;
+  border-radius: 8px;
+}
+
+#btn-novo-3 {
+  margin-left: 8px;
+}
+
+.pedido-card.status-expirado,
+.pedido-card.status-cancelado {
+  border-left: 4px solid #c62828;
+  opacity: 0.85;
+}
+
+.externo-form textarea {
+  margin-bottom: 0.8em;
+}
+
 .numeros-finais {
   font-size: 1.6em;
   color: #792e0e;

@@ -18,7 +18,7 @@
 		<div class="container">
 			<div class="row">
 				<div class="col-xs-12">
-					<div id="fh5co-logo"><a href="index.html">R&amp;T</a> · Painel da rifa</div>
+					<div id="fh5co-logo"><a href="index.html">R&amp;T</a> · Painel dos noivos</div>
 				</div>
 			</div>
 		</div>
@@ -51,8 +51,28 @@
 							<ul id="resumo" class="rifa-stats"></ul>
 						</div>
 						<div class="rifa-card">
+							<h3>Vendidos fora do site</h3>
+							<p class="muted">Números vendidos em outro lugar (ex.: o outro site da rifa). Ficam marcados como vendidos aqui e ninguém consegue comprar de novo.</p>
+							<form id="form-externo" class="externo-form">
+								<div class="form-group">
+									<label for="externo-numeros">Números (separados por vírgula)</label>
+									<textarea class="form-control" id="externo-numeros" rows="2" placeholder="Ex.: 15, 63, 99"></textarea>
+								</div>
+								<div class="form-group">
+									<label for="externo-nome">Nome do comprador (opcional)</label>
+									<input class="form-control" id="externo-nome" type="text" maxlength="80" placeholder="Vendido fora do site">
+								</div>
+								<button type="submit" id="btn-externo" class="btn btn-primary btn-sm">Marcar como vendidos</button>
+							</form>
+						</div>
+						<div class="rifa-card">
 							<h3>Pedidos</h3>
 							<div id="lista"></div>
+						</div>
+						<div class="rifa-card">
+							<h3>Confirmações de presença</h3>
+							<ul id="rsvp-resumo" class="rifa-stats"></ul>
+							<div id="rsvp-lista"></div>
 						</div>
 					</div>
 				</div>

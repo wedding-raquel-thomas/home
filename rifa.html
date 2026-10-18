@@ -3,7 +3,7 @@
 	<head>
 	<meta charset="utf-8">
 	<meta http-equiv="X-UA-Compatible" content="IE=edge">
-	<title>Rifa | Casamento Raquel e Tom</title>
+	<title data-i18n="r.title">Rifa | Casamento Raquel e Tom</title>
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<link href="https://fonts.googleapis.com/css?family=Work+Sans:400,300,600,400italic,700" rel="stylesheet">
 	<link href="https://fonts.googleapis.com/css2?family=Arapey:ital@0;1&display=swap" rel="stylesheet">
@@ -12,9 +12,10 @@
 	<link rel="stylesheet" href="css/bootstrap.css">
 	<link rel="stylesheet" href="css/style.css">
 	<link rel="stylesheet" href="css/rifa.css">
+	<link rel="stylesheet" href="css/site-extra.css">
 	<script src="js/modernizr-2.6.2.min.js"></script>
 	</head>
-	<body>
+	<body data-i18n-reload>
 	<div id="page">
 	<nav class="fh5co-nav" role="navigation">
 		<div class="container">
@@ -33,7 +34,7 @@
 				<div class="col-md-8 col-md-offset-2 text-center">
 					<div class="display-t" style="height: 280px;">
 						<div class="display-tc animate-box" data-animate-effect="fadeIn" style="height: 280px;">
-							<h1>Rifa</h1>
+							<h1 data-i18n="r.h1">Rifa</h1>
 							<h2>Raquel &amp; Tom</h2>
 						</div>
 					</div>
@@ -47,9 +48,9 @@
 			<div class="row">
 				<div class="col-md-8 col-md-offset-2">
 					<ul class="rifa-stats">
-						<li><strong id="stat-preco">R$ 20,00</strong> por número</li>
-						<li><strong id="stat-vendidos">—</strong> vendidos</li>
-						<li><strong id="stat-disponiveis">500</strong> disponíveis</li>
+						<li><strong id="stat-preco">R$ 20,00</strong> <span data-i18n="r.per">por número</span></li>
+						<li><strong id="stat-vendidos">—</strong> <span data-i18n="r.sold">vendidos</span></li>
+						<li><strong id="stat-disponiveis">500</strong> <span data-i18n="r.avail">disponíveis</span></li>
 					</ul>
 
 					<div id="rifa-error" class="is-hidden"></div>
@@ -60,55 +61,57 @@
 					</div>
 
 					<div id="step-form" class="rifa-card">
-						<h3>Comprar números</h3>
-						<p>Cada número custa R$ 20. Clique na grade abaixo nos números que quer (até 20). Os números só ficam seus depois que o pagamento for confirmado.</p>
+						<h3 data-i18n="r.buy">Comprar números</h3>
+						<p data-i18n="r.buy.lead">Cada número custa R$ 20. Clique na grade abaixo nos números que quer (até 20). Os números só ficam seus depois que o pagamento for confirmado.</p>
 						<form id="form-rifa" class="rifa-form">
 							<div class="form-group">
-								<label for="nome">Seu nome</label>
-								<input class="form-control" id="nome" name="nome" type="text" required maxlength="80" placeholder="Nome completo">
+								<label for="nome" data-i18n="r.name">Seu nome</label>
+								<input class="form-control" id="nome" name="nome" type="text" required maxlength="80" placeholder="Nome completo" data-i18n-ph="r.name.ph">
 							</div>
-							<p>Escolhidos: <strong id="qtd-escolhida">0</strong> · <span id="escolhidos-texto">nenhum ainda</span></p>
+							<p><span data-i18n="r.chosen">Escolhidos:</span> <strong id="qtd-escolhida">0</strong> · <span id="escolhidos-texto">nenhum ainda</span></p>
 							<p class="rifa-total">Total: <strong id="total-valor">R$ 0,00</strong></p>
-							<button type="button" id="btn-limpar" class="btn btn-primary btn-outline">Limpar escolha</button>
-							<button type="submit" id="btn-gerar" class="btn btn-primary" disabled>Gerar pagamento</button>
+							<button type="button" id="btn-limpar" class="btn btn-primary btn-outline" data-i18n="r.clear">Limpar escolha</button>
+							<button type="submit" id="btn-gerar" class="btn btn-primary" disabled data-i18n="r.create">Gerar pagamento</button>
 						</form>
 					</div>
 
 					<div id="step-pay" class="rifa-card is-hidden">
-						<h3>Pague o PIX</h3>
-						<p>Pedido <strong id="pedido-id"></strong> · <span id="pedido-status"></span></p>
-						<p>Números: <strong id="pedido-escolhidos"></strong></p>
-						<p>Valor: <strong id="pedido-valor"></strong></p>
-						<p>Os números ficam reservados por 30 minutos. Depois do PIX, envie o comprovante.</p>
+						<h3 data-i18n="r.pay">Pague o PIX</h3>
+						<p><span data-i18n="r.order">Pedido</span> <strong id="pedido-id"></strong> · <span id="pedido-status"></span></p>
+						<p><span data-i18n="r.numbers">Números:</span> <strong id="pedido-escolhidos"></strong></p>
+						<p><span data-i18n="r.amount">Valor:</span> <strong id="pedido-valor"></strong></p>
+						<p data-i18n="r.hold">Os números ficam reservados por 30 minutos. Depois do PIX, envie o comprovante.</p>
+						<p id="pay-expired" class="rifa-warning is-hidden" data-i18n="r.expired">Os 30 minutos da reserva acabaram. Se você já pagou, envie o comprovante mesmo assim: se os números ainda estiverem livres, eles continuam seus.</p>
 						<div class="pix-box">
 							<div id="pix-qr"></div>
 							<textarea id="pix-copia" class="form-control" rows="4" readonly></textarea>
-							<button type="button" id="btn-copiar" class="btn btn-primary">Copiar código PIX</button>
+							<button type="button" id="btn-copiar" class="btn btn-primary" data-i18n="r.copy">Copiar código PIX</button>
 						</div>
 						<hr>
 						<div class="form-group">
-							<label for="comprovante">Foto do comprovante</label>
+							<label for="comprovante" data-i18n="r.receipt">Foto do comprovante</label>
 							<input class="form-control" id="comprovante" type="file" accept="image/*">
 						</div>
-						<button type="button" id="btn-comprovante" class="btn btn-primary">Enviar comprovante</button>
+						<button type="button" id="btn-comprovante" class="btn btn-primary" data-i18n="r.send">Enviar comprovante</button>
+						<button type="button" id="btn-novo-3" class="btn btn-primary btn-outline" data-i18n="r.cancel">Cancelar e escolher outros números</button>
 					</div>
 
 					<div id="step-wait" class="rifa-card is-hidden">
-						<h3>Comprovante enviado</h3>
-						<p>Recebemos. Assim que confirmarmos o pagamento, seus números aparecem aqui. Pode deixar esta página aberta ou voltar depois.</p>
-						<button type="button" id="btn-novo" class="btn btn-primary btn-outline">Fazer outro pedido</button>
+						<h3 data-i18n="r.wait">Comprovante enviado</h3>
+						<p data-i18n="r.wait.p">Recebemos. Assim que confirmarmos o pagamento, seus números aparecem aqui. Pode deixar esta página aberta ou voltar depois.</p>
+						<button type="button" id="btn-novo" class="btn btn-primary btn-outline" data-i18n="r.another">Fazer outro pedido</button>
 					</div>
 
 					<div id="step-done" class="rifa-card is-hidden">
-						<h3>Seus números</h3>
+						<h3 data-i18n="r.yours">Seus números</h3>
 						<p class="numeros-finais" id="numeros-finais"></p>
-						<p>Guarde esta tela. Pagamento confirmado.</p>
-						<button type="button" id="btn-novo-2" class="btn btn-primary">Comprar mais</button>
+						<p data-i18n="r.keep">Guarde esta tela. Pagamento confirmado.</p>
+						<button type="button" id="btn-novo-2" class="btn btn-primary" data-i18n="r.more">Comprar mais</button>
 					</div>
 
 					<div id="board-card" class="rifa-card is-picking">
-						<h3>Números</h3>
-						<p>Clique para escolher. Cinza = vendido. Bege escuro = reservado por outra pessoa. Contorno marrom = sua escolha agora. Marrom cheio = seus números já confirmados, só neste celular.</p>
+						<h3 data-i18n="r.board">Números</h3>
+						<p data-i18n="r.legend">Clique para escolher. Cinza = vendido. Bege escuro = reservado por outra pessoa. Contorno marrom = sua escolha agora. Marrom cheio = seus números já confirmados, só neste celular.</p>
 						<div id="rifa-board" class="rifa-board"></div>
 					</div>
 				</div>
@@ -122,7 +125,7 @@
 				<div class="col-md-12 text-center">
 					<p>
 						<small class="block">&copy; Casamento Raquel &amp; Tom</small>
-						<small class="block"><a href="index.html">Voltar ao site</a></small>
+						<small class="block"><a href="index.html" data-i18n="r.back">Voltar ao site</a></small>
 					</p>
 				</div>
 			</div>
@@ -131,6 +134,7 @@
 	</div>
 
 	<script src="js/qrcode.min.js"></script>
+	<script src="js/i18n.js"></script>
 	<script src="js/rifa-config.js"></script>
 	<script src="js/rifa.js"></script>
 	</body>

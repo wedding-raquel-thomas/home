@@ -33,6 +33,14 @@ function getSpreadsheet() {
 var SHEET_NUMEROS = 'numeros';
 var SHEET_PEDIDOS = 'pedidos';
 var SHEET_RESPOSTAS = 'respostas';
+var SHEET_CONFIRMACOES = 'confirmacoes';
+var CONFIRMACOES_HEADER = ['criado_em', 'nome', 'presenca', 'acompanhantes', 'whatsapp', 'restricao_alimentar', 'mensagem', 'idioma', 'request_id'];
+
+// Sheets turns text starting with = + - @ into a formula; the leading apostrophe keeps it as plain text.
+function texto_(value, max) {
+  var s = String(value == null ? '' : value).replace(/\s+/g, ' ').trim().substring(0, max || 200);
+  return /^[=+\-@]/.test(s) ? "'" + s : s;
+}
 
 function setupRifa() {
   var ss = getSpreadsheet();
@@ -101,6 +109,15 @@ function doPost(e) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
+// POST replies can't be read by the browser (no-cors), so these save their reply for consultarRequest.
+var SAVED_POST_ACTIONS = {
+  enviarComprovante: function (data) { return actionEnviarComprovante(data); },
+  adminAprovar: function (data) { return actionAdminAprovar(data); },
+  adminRecusar: function (data) { return actionAdminRecusar(data); },
+  adminVenderExterno: function (data) { return actionAdminVenderExterno(data); },
+  confirmarPresenca: function (data) { return actionConfirmarPresenca(data); }
+};
+
 function dispatch(data, method) {
   var lock = LockService.getScriptLock();
   try {
@@ -112,6 +129,17 @@ function dispatch(data, method) {
     ensureSheets();
     expireReservas();
     var action = String(data.action || '');
+    if (method === 'POST' && data.requestId && SAVED_POST_ACTIONS[action]) {
+      var cached = readResposta_(String(data.requestId));
+      if (cached) return cached;
+      var result;
+      try {
+        result = SAVED_POST_ACTIONS[action](data);
+      } catch (err) {
+        result = { ok: false, error: String(err.message || err) };
+      }
+      return saveResposta_(String(data.requestId), result);
+    }
     if (action === 'status') return actionStatus();
     if (action === 'criarPedido') return actionCriarPedido(data);
     if (action === 'consultar') return actionConsultar(data.pedidoId);
@@ -133,11 +161,16 @@ function ensureSheets() {
   if (!ss.getSheetByName(SHEET_NUMEROS) || !ss.getSheetByName(SHEET_PEDIDOS) || !ss.getSheetByName(SHEET_RESPOSTAS)) {
     if (!ss.getSheetByName(SHEET_NUMEROS) || !ss.getSheetByName(SHEET_PEDIDOS)) {
       setupRifa();
-      return;
+    } else {
+      var respostas = ss.insertSheet(SHEET_RESPOSTAS);
+      respostas.getRange(1, 1, 1, 3).setValues([['request_id', 'json', 'criado_em']]);
+      respostas.setFrozenRows(1);
     }
-    var respostas = ss.insertSheet(SHEET_RESPOSTAS);
-    respostas.getRange(1, 1, 1, 3).setValues([['request_id', 'json', 'criado_em']]);
-    respostas.setFrozenRows(1);
+  }
+  if (!ss.getSheetByName(SHEET_CONFIRMACOES)) {
+    var confirmacoes = ss.insertSheet(SHEET_CONFIRMACOES);
+    confirmacoes.getRange(1, 1, 1, CONFIRMACOES_HEADER.length).setValues([CONFIRMACOES_HEADER]);
+    confirmacoes.setFrozenRows(1);
   }
 }
 
@@ -170,10 +203,33 @@ function expireReservas() {
   for (i = 1; i < pedData.length; i++) {
     var status = pedData[i][6];
     var id = String(pedData[i][0]);
-    if (expiredIds[id] && (status === 'pendente' || status === 'aguardando_aprovacao')) {
+    if (expiredIds[id] && status === 'pendente') {
       sheets.pedidos.getRange(i + 1, 7).setValue('expirado');
     }
   }
+}
+
+// Holds a paid-but-unapproved order's numbers with no expiry. Returns the numbers already taken by others.
+function holdNumerosSemPrazo_(pedidoId, nome, numeros) {
+  var sheets = getSheets();
+  var data = sheets.numeros.getDataRange().getValues();
+  var wanted = {};
+  numeros.forEach(function (n) { wanted[n] = true; });
+  var rows = [];
+  var ocupados = [];
+  for (var i = 1; i < data.length; i++) {
+    var n = Number(data[i][0]);
+    if (!wanted[n]) continue;
+    var status = String(data[i][1]);
+    var dono = String(data[i][2]);
+    if (status === 'disponivel' || (status === 'reservado' && dono === pedidoId)) rows.push(i + 1);
+    else ocupados.push(n);
+  }
+  if (ocupados.length) return ocupados;
+  rows.forEach(function (row) {
+    sheets.numeros.getRange(row, 2, 1, 4).setValues([['reservado', pedidoId, nome, '']]);
+  });
+  return [];
 }
 
 function actionStatus() {
@@ -228,7 +284,7 @@ function parseNumerosEscolhidos_(raw) {
 }
 
 function actionCriarPedido(data) {
-  var nome = String(data.nome || '').trim();
+  var nome = texto_(data.nome, 80);
   var requestId = String(data.requestId || '').trim();
   var escolhidos = parseNumerosEscolhidos_(data.numeros);
   var quantidade = escolhidos.length || parseInt(data.quantidade, 10);
@@ -327,7 +383,12 @@ function saveResposta_(requestId, result) {
   if (!requestId) return result;
   var sh = getSpreadsheet().getSheetByName(SHEET_RESPOSTAS);
   if (!sh) return result;
-  sh.appendRow([requestId, JSON.stringify(result), new Date()]);
+  // A receipt image can fill a whole cell (50k chars), so it is never cached here.
+  var json = JSON.stringify(result, function (key, value) {
+    if (key === 'comprovanteUrl' && value) return 'enviado';
+    return value;
+  });
+  sh.appendRow([requestId, json, new Date()]);
   return result;
 }
 
@@ -351,14 +412,20 @@ function actionEnviarComprovante(data) {
   var found = findPedidoRow_(pedidoId);
   if (!found) return { ok: false, error: 'Pedido não encontrado.' };
   if (found.status === 'pago') return { ok: false, error: 'Este pedido já foi confirmado.' };
-  if (found.status === 'expirado' || found.status === 'cancelado') {
-    return { ok: false, error: 'Este pedido expirou. Faça um novo.' };
+  if (found.status === 'cancelado') {
+    return { ok: false, error: 'Este pedido foi cancelado. Fale com os noivos.' };
   }
   if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=\s]+$/.test(dataUrl)) {
     return { ok: false, error: 'Envie a foto do comprovante.' };
   }
   if (dataUrl.length > 49000) {
     return { ok: false, error: 'Foto grande demais. Envie um print da tela do PIX.' };
+  }
+
+  var pedidoAtual = findPedidoById(pedidoId);
+  var ocupados = holdNumerosSemPrazo_(pedidoId, pedidoAtual.nome, pedidoAtual.numeros);
+  if (ocupados.length) {
+    return { ok: false, error: 'A reserva expirou e estes números já foram pegos: ' + ocupados.join(', ') + '. Fale com os noivos pelo WhatsApp com o comprovante.' };
   }
 
   sheets.pedidos.getRange(found.row, 8).setValue(dataUrl);
@@ -383,7 +450,47 @@ function actionAdminListar(senha) {
   }
   pedidos.reverse();
   var status = actionStatus();
-  return { ok: true, pedidos: pedidos, resumo: status };
+  return { ok: true, pedidos: pedidos, resumo: status, confirmacoes: listConfirmacoes_() };
+}
+
+function actionConfirmarPresenca(data) {
+  var nome = texto_(data.nome, 120);
+  var presenca = String(data.presenca || '');
+  if (nome.length < 2) return { ok: false, error: 'Informe seu nome.' };
+  if (presenca !== 'sim' && presenca !== 'nao') return { ok: false, error: 'Diga se você vai ou não.' };
+  var sh = getSpreadsheet().getSheetByName(SHEET_CONFIRMACOES);
+  sh.appendRow([
+    new Date(),
+    nome,
+    presenca,
+    texto_(data.acompanhantes, 300),
+    texto_(data.whatsapp, 40),
+    texto_(data.restricao, 300),
+    texto_(data.mensagem, 1000),
+    data.idioma === 'en' ? 'en' : 'pt',
+    String(data.requestId || '')
+  ]);
+  return { ok: true, confirmado: true, presenca: presenca };
+}
+
+function listConfirmacoes_() {
+  var sh = getSpreadsheet().getSheetByName(SHEET_CONFIRMACOES);
+  if (!sh) return [];
+  var data = sh.getDataRange().getValues();
+  var out = [];
+  for (var i = 1; i < data.length; i++) {
+    out.push({
+      criadoEm: data[i][0] ? new Date(data[i][0]).toISOString() : '',
+      nome: String(data[i][1] || ''),
+      presenca: String(data[i][2] || ''),
+      acompanhantes: String(data[i][3] || ''),
+      whatsapp: String(data[i][4] || ''),
+      restricao: String(data[i][5] || ''),
+      mensagem: String(data[i][6] || ''),
+      idioma: String(data[i][7] || '')
+    });
+  }
+  return out.reverse();
 }
 
 function actionAdminAprovar(data) {
@@ -392,8 +499,15 @@ function actionAdminAprovar(data) {
   var found = findPedidoRow_(pedidoId);
   if (!found) return { ok: false, error: 'Pedido não encontrado.' };
   if (found.status === 'pago') return { ok: true, pedido: findPedidoById(pedidoId) };
-  if (found.status === 'expirado' || found.status === 'cancelado') {
-    return { ok: false, error: 'Não dá para aprovar um pedido expirado ou cancelado.' };
+  if (found.status === 'cancelado') {
+    return { ok: false, error: 'Não dá para aprovar um pedido cancelado.' };
+  }
+  if (found.status === 'expirado') {
+    var expirado = findPedidoById(pedidoId);
+    var ocupados = holdNumerosSemPrazo_(pedidoId, expirado.nome, expirado.numeros);
+    if (ocupados.length) {
+      return { ok: false, error: 'Pedido expirado e estes números já foram vendidos para outra pessoa: ' + ocupados.join(', ') + '.' };
+    }
   }
 
   var sheets = getSheets();
@@ -424,6 +538,39 @@ function actionAdminRecusar(data) {
     }
   }
   sheets.pedidos.getRange(found.row, 7).setValue('cancelado');
+  return { ok: true, pedido: findPedidoById(pedidoId) };
+}
+
+// Numbers sold outside this site (e.g. the other raffle site) so nobody can buy them here.
+function actionAdminVenderExterno(data) {
+  requireAdmin_(data.senha);
+  var nome = texto_(data.nome, 80) || 'Vendido fora do site';
+  var numeros = parseNumerosEscolhidos_(data.numeros);
+  if (!numeros.length) return { ok: false, error: 'Informe os números.' };
+  var requestId = String(data.requestId || '').trim();
+
+  var sheets = getSheets();
+  var numData = sheets.numeros.getDataRange().getValues();
+  var wanted = {};
+  numeros.forEach(function (n) { wanted[n] = true; });
+  var rows = [];
+  var ocupados = [];
+  for (var i = 1; i < numData.length; i++) {
+    var n = Number(numData[i][0]);
+    if (!wanted[n]) continue;
+    if (String(numData[i][1]) === 'disponivel') rows.push(i + 1);
+    else ocupados.push(n);
+  }
+  if (ocupados.length) {
+    return { ok: false, error: 'Estes números já estão vendidos ou reservados: ' + ocupados.join(', ') + '. Nada foi alterado.' };
+  }
+
+  var pedidoId = 'EXT' + Utilities.getUuid().replace(/-/g, '').substring(0, 5).toUpperCase();
+  rows.forEach(function (row) {
+    sheets.numeros.getRange(row, 2, 1, 4).setValues([['vendido', pedidoId, nome, '']]);
+  });
+  var agora = new Date();
+  sheets.pedidos.appendRow([pedidoId, requestId, nome, numeros.length, numeros.length * CONFIG.PRECO, numeros.join(', '), 'pago', '', agora, agora, '']);
   return { ok: true, pedido: findPedidoById(pedidoId) };
 }
 
