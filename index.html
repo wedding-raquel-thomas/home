@@ -85,7 +85,6 @@
 							<a href="#id-data">Data</a>
 							<a href="#id-local">Localização</a>
 							<a href="#id-fotos">Galeria de Fotos</a>
-							<a href="#id-formulario">Confirmar Presença</a>
 							<a href="#id-faq">FAQ</a>
 							<a href="#id-produtos">Lista de Presentes</a>
 						</li>
@@ -275,81 +274,6 @@
 		</div>
 	</div>
 
-	<div id="fh5co-started" class="fh5co-bg" style="background-image:url(images/img_bg_4.jpg);">
-		<div class="overlay"></div>
-		<div class="container">
-			<div class="row animate-box">
-				<div class="col-md-8 col-md-offset-2 text-center fh5co-heading">
-					<h2 data-i18n="rsvp.title">Você irá celebrar com a gente?</h2>
-					<p data-i18n="rsvp.lead">Por favor, preencha o formulário abaixo confirmando a sua presença. Obrigado!</p>
-				</div>
-			</div>
-			<div class="row animate-box">
-				<div class="col-md-8 col-md-offset-2">
-					<form id="form-rsvp" class="rsvp-form" novalidate>
-						<div class="form-group">
-							<label for="rsvp-nome" data-i18n="rsvp.name">Nome completo</label>
-							<input class="form-control" id="rsvp-nome" type="text" maxlength="120" required>
-						</div>
-						<div class="form-group rsvp-choice">
-							<span class="rsvp-label" data-i18n="rsvp.going">Você vai?</span>
-							<label><input type="radio" name="rsvp-presenca" value="sim"> <span data-i18n="rsvp.yes">Sim, eu vou!</span></label>
-							<label><input type="radio" name="rsvp-presenca" value="nao"> <span data-i18n="rsvp.no">Não vou poder ir</span></label>
-						</div>
-						<div class="rsvp-only-yes">
-							<div class="form-group">
-								<label for="rsvp-acompanhantes" data-i18n="rsvp.plus">Acompanhantes (só se já combinado com os noivos)</label>
-								<input class="form-control" id="rsvp-acompanhantes" type="text" maxlength="300">
-							</div>
-							<div class="form-group">
-								<label for="rsvp-restricao" data-i18n="rsvp.diet">Restrição alimentar</label>
-								<input class="form-control" id="rsvp-restricao" type="text" maxlength="300">
-							</div>
-						</div>
-						<div class="form-group">
-							<label for="rsvp-whatsapp">WhatsApp</label>
-							<input class="form-control" id="rsvp-whatsapp" type="tel" maxlength="40">
-						</div>
-						<div class="form-group">
-							<label for="rsvp-mensagem" data-i18n="rsvp.msg">Mensagem para os noivos (opcional)</label>
-							<textarea class="form-control" id="rsvp-mensagem" rows="3" maxlength="1000"></textarea>
-						</div>
-						<p id="rsvp-erro" class="rsvp-feedback is-error is-hidden"></p>
-						<div class="text-center">
-							<button type="submit" id="btn-rsvp" class="btn btn-default" data-i18n="rsvp.send">Enviar confirmação</button>
-						</div>
-					</form>
-					<div id="rsvp-ok" class="rsvp-feedback text-center is-hidden">
-						<p id="rsvp-ok-texto"></p>
-						<button type="button" id="btn-rsvp-outra" class="btn btn-default btn-sm" data-i18n="rsvp.another">Confirmar outra pessoa</button>
-					</div>
-				</div>
-			</div>
-			<!-- <div class="row animate-box">
-				<div class="col-md-10 col-md-offset-1">
-					<form class="form-inline">
-						<div class="col-md-4 col-sm-4">
-							<div class="form-group">
-								<label for="name" class="sr-only">Nome</label>
-								<input type="name" class="form-control" id="name" placeholder="Name">
-							</div>
-						</div>
-						<div class="col-md-4 col-sm-4">
-							<div class="form-group">
-								<label for="email" class="sr-only">Email</label>
-								<input type="email" class="form-control" id="email" placeholder="Email">
-							</div>
-						</div>
-						<div class="col-md-4 col-sm-4">
-							<button type="submit" class="btn btn-default btn-block">Eu vou</button>
-						</div>
-					</form>
-				</div>
-			</div> -->
-		</div>
-	</div>
-
-	
 	<div id="fh5co-services" class="fh5co-section-gray">
 		<div class="container">
 			<div class="row animate-box">
@@ -745,7 +669,6 @@
 
 	<script src="js/i18n.js"></script>
 	<script src="js/rifa-config.js"></script>
-	<script src="js/rsvp.js"></script>
 	<script>
     // Ceremony starts 16:30 in São Paulo (UTC-3, no daylight saving), shown in the visitor's own clock.
     var targetDate = new Date('2027-06-26T16:30:00-03:00');
