@@ -6,7 +6,7 @@
     'title': 'Raquel & Tom’s Wedding',
     'hero.sub': 'The day we’ve been waiting for is almost here!',
     'couple.title': 'Save the Date!',
-    'couple.date': 'June 26, 2027, São Paulo, Brazil',
+    'couple.date': 'July 14, 2027, Peterborough, England',
     'couple.invite': 'You are invited to be part of the most important ceremony of our lives',
     'couple.groom': 'Born in Northampton, England, in 1996, son of Helen Ruth Jones',
     'couple.bride': 'Born in Goiânia, Brazil, in July 1993, daughter of Leodolfo Nascimento and Mônica Auxiliadora',
@@ -14,8 +14,8 @@
     'event.title': 'Wedding Details',
     'event.ceremony': 'Ceremony',
     'event.party': 'Wedding Reception',
-    'event.day': 'Saturday 26',
-    'event.month': 'June 2027',
+    'event.day': 'Wednesday 14',
+    'event.month': 'July 2027',
     'gallery.title': 'A little more about us!',
     'rsvp.title': 'Will you celebrate with us?',
     'rsvp.lead': 'Please fill in the form below to confirm your attendance. Thank you!',
@@ -194,6 +194,9 @@
       var value = current === 'en' && EN[key] != null ? EN[key] : el._i18nPt;
       if (asText) el.textContent = value;
       else el.innerHTML = value;
+    });
+    document.querySelectorAll('[data-lang-only]').forEach(function (el) {
+      el.style.display = el.getAttribute('data-lang-only') === current ? '' : 'none';
     });
     document.querySelectorAll('[data-i18n-ph]').forEach(function (el) {
       var key = el.getAttribute('data-i18n-ph');

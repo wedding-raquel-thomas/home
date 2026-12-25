@@ -176,7 +176,7 @@
 			<div class="row">
 				<div class="display-t">
 					<div class="display-tc">
-						<div class="col-md-10 col-md-offset-1">
+						<div class="col-md-10 col-md-offset-1" data-lang-only="pt">
 							<div class="col-md-6 col-sm-6 text-center">
 								<div class="event-wrap animate-box">
 									<h3 data-i18n="event.ceremony">Cerimônia Principal</h3>
@@ -209,6 +209,42 @@
 									</div>
 									<p>Palacete Rosa</p>
 									<iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1776.2448850126837!2d-46.60852168227799!3d-23.58332086242448!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x94ce5bde209d637d%3A0xde8287103c374ade!2sPalacete%20Rosa!5e0!3m2!1spt-BR!2sbr!4v1696634275129!5m2!1spt-BR!2sbr" width="260" height="200" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+								</div>
+							</div>
+						</div>
+						<div class="col-md-10 col-md-offset-1" data-lang-only="en" style="display:none">
+							<div class="col-md-6 col-sm-6 text-center">
+								<div class="event-wrap animate-box">
+									<h3>Ceremony</h3>
+									<div class="event-col">
+										<i class="icon-clock"></i>
+										<span>11:00</span>
+										<span>12:00</span>
+									</div>
+									<div class="event-col">
+										<i class="icon-calendar"></i>
+										<span>Wednesday 14</span>
+										<span>July 2027</span>
+									</div>
+									<p>Northampton Cathedral of Our Lady Immaculate &amp; St. Thomas of Canterbury, Northampton</p>
+									<iframe src="https://www.google.com/maps?q=Northampton+Cathedral+of+Our+Lady+Immaculate+and+St+Thomas+of+Canterbury&amp;output=embed" width="260" height="200" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+								</div>
+							</div>
+							<div class="col-md-6 col-sm-6 text-center">
+								<div class="event-wrap animate-box">
+									<h3>Wedding Reception</h3>
+									<div class="event-col">
+										<i class="icon-clock"></i>
+										<span>14:00</span>
+										<span>00:00</span>
+									</div>
+									<div class="event-col">
+										<i class="icon-calendar"></i>
+										<span>Wednesday 14</span>
+										<span>July 2027</span>
+									</div>
+									<p>Holmewood Hall</p>
+									<iframe src="https://www.google.com/maps?q=Holmewood+Hall,+Peterborough&amp;output=embed" width="260" height="200" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
 								</div>
 							</div>
 						</div>
@@ -286,7 +322,7 @@
 			<div class="row">
 				<div class="col-md-6">
 					
-					<div class="feature-left animate-box" data-animate-effect="fadeInLeft">
+					<div class="feature-left animate-box" data-lang-only="pt" data-animate-effect="fadeInLeft">
 						<span class="icon">
 							<i class="icon-location-pin"></i>
 						</span>
@@ -296,7 +332,7 @@
 						</div>
 					</div>
 
-					<div class="feature-left animate-box" data-animate-effect="fadeInLeft">
+					<div class="feature-left animate-box" data-lang-only="pt" data-animate-effect="fadeInLeft">
 						<span class="icon">
 							<i class="icon-location2"></i>
 						</span>
@@ -670,11 +706,11 @@
 	<script src="js/i18n.js"></script>
 	<script src="js/rifa-config.js"></script>
 	<script>
-    // Ceremony starts 16:30 in São Paulo (UTC-3, no daylight saving), shown in the visitor's own clock.
-    var targetDate = new Date('2027-06-26T16:30:00-03:00');
+    // PT: São Paulo ceremony 26/06/2027 16:30 (UTC-3). EN: Northampton ceremony 14/07/2027 11:00 (BST, UTC+1). Shown in the visitor's own clock.
 
     function startCountdown() {
         var en = window.I18N && I18N.lang() === 'en';
+        var targetDate = new Date(en ? '2027-07-14T11:00:00+01:00' : '2027-06-26T16:30:00-03:00');
         document.querySelectorAll('.simply-countdown-one').forEach(function (el) { el.innerHTML = ''; });
         simplyCountdown('.simply-countdown-one', {
             year: targetDate.getFullYear(),
